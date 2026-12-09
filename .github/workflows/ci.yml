@@ -14,7 +14,19 @@ jobs:
         run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
 
       - name: Build
-        run: cmake --build build -j"$(nproc)"
+        run: |
+          set -o pipefail
+          cmake --build build -j"$(nproc)" 2>&1 | tee /tmp/build.log
+
+      - name: Build log
+        if: failure()
+        run: |
+          {
+            echo '### 构建失败'
+            echo '```'
+            grep -nE 'error:|错误|undefined reference' /tmp/build.log | head -40 || tail -60 /tmp/build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Test
         run: ctest --test-dir build --output-on-failure
