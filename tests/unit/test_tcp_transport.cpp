@@ -22,6 +22,16 @@
         }                                            \
     } while (0)
 
+static void writeAll(int fd, const void* data, size_t len) {
+    const char* p = static_cast<const char*>(data);
+    size_t off = 0;
+    while (off < len) {
+        const ssize_t n = ::write(fd, p + off, len - off);
+        if (n <= 0) return;
+        off += static_cast<size_t>(n);
+    }
+}
+
 static bool readN(int fd, void* buf, size_t n) {
     auto* p = static_cast<char*>(buf);
     size_t got = 0;
@@ -68,8 +78,8 @@ int main() {
 
         const std::string body = "ping";
         const uint32_t netLen = htonl(static_cast<uint32_t>(body.size()));
-        ::write(fd, &netLen, 4);
-        ::write(fd, body.data(), body.size());
+        writeAll(fd, &netLen, 4);
+        writeAll(fd, body.data(), body.size());
 
         uint32_t rl = 0;
         if (!readN(fd, &rl, 4)) { ::close(fd); return; }

@@ -23,6 +23,16 @@
         }                                            \
     } while (0)
 
+static void writeAll(int fd, const void* data, size_t len) {
+    const char* p = static_cast<const char*>(data);
+    size_t off = 0;
+    while (off < len) {
+        const ssize_t n = ::write(fd, p + off, len - off);
+        if (n <= 0) return;
+        off += static_cast<size_t>(n);
+    }
+}
+
 static void sendFrame(int fd, const std::string& body) {
     const uint32_t netLen = htonl(static_cast<uint32_t>(body.size()));
     std::string pkt(reinterpret_cast<const char*>(&netLen), 4);
@@ -56,10 +66,10 @@ int main() {
         // 半包：先发长度 + 一半内容，稍后再发剩下的
         const std::string body = "third";
         const uint32_t netLen = htonl(static_cast<uint32_t>(body.size()));
-        ::write(fds[1], &netLen, 4);
-        ::write(fds[1], body.data(), 2);
+        writeAll(fds[1], &netLen, 4);
+        writeAll(fds[1], body.data(), 2);
         std::this_thread::sleep_for(std::chrono::milliseconds(30));
-        ::write(fds[1], body.data() + 2, body.size() - 2);
+        writeAll(fds[1], body.data() + 2, body.size() - 2);
 
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
         loop.quit();
