@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "net/channel.h"
+#include "net/eventloop.h"
 #include "base/timestamp.h"
 
 namespace rts {
@@ -62,6 +63,7 @@ void Poller::fillActiveChannels(int numEvents, ChannelList* activeChannels) cons
 }
 
 void Poller::updateChannel(Channel* channel) {
+    loop_->assertInLoop();   // epoll_ctl 只能在 loop 线程调用
     const int fd = channel->fd();
     const auto it = channels_.find(fd);
 

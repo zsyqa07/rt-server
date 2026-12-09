@@ -28,6 +28,7 @@ uint16_t Acceptor::port() const {
 }
 
 void Acceptor::handleRead() {
+    loop_->assertInLoop();
     //关键，ET模式下必须循环accept到EAGIN
     // 只 accept 一次的话，一次性涌入多个连接时，剩余连接不会再有通知
     for(;;) {
